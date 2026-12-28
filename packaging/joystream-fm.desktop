@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Joystream FM
+Comment=Webradio Joystream FM hören
+Exec=joystreamfm
+Icon=joystreamfm
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=Radio;Musik;Stream;
+StartupWMClass=joystreamfm
