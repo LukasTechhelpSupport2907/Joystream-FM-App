@@ -2161,6 +2161,7 @@ dependencies = [
  "notify-rust",
  "raw-window-handle",
  "resvg",
+ "ring",
  "scraper",
  "serde",
  "serde_json",
