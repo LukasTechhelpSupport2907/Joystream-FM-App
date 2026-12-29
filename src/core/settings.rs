@@ -71,6 +71,8 @@ pub struct Data {
     pub update_seen: String,
     /// Neue Versionen selbst laden und installieren
     pub auto_update: bool,
+    /// Titelbilder bei Apple suchen
+    pub covers: bool,
     /// Zuletzt automatisch versuchte Version; schützt vor einer Neustart-Schleife
     pub update_tried: String,
 }
@@ -94,6 +96,7 @@ impl Default for Data {
             update_seen: String::new(),
             auto_update: true,
             update_tried: String::new(),
+            covers: true,
         }
     }
 }

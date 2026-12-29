@@ -2,6 +2,7 @@
 //! Sendeplan vergleichen, erinnern. Läuft auch, wenn kein Fenster sichtbar ist.
 use crate::audio::player::{Player, State};
 use crate::core::api::{self, Track};
+use crate::core::cover;
 use crate::core::plan::{self, Notice};
 use crate::core::schedule::{self, Day, Show};
 use crate::core::settings::{self, Data, Notify};
@@ -9,6 +10,7 @@ use crate::core::update::{self, Update};
 use crate::platform;
 use chrono::{Local, NaiveDateTime};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -33,8 +35,12 @@ pub struct Model {
     dirty: Option<Instant>,
     pub days: Vec<Day>,
     pub tracks: Vec<Track>,
-    pub cover: Option<Arc<image::RgbaImage>>,
-    pub cover_version: u64,
+    /// Logo des Senders
+    pub logo: Option<Arc<image::RgbaImage>>,
+    pub logo_version: u64,
+    /// Titelbilder je „Interpret - Titel“; `None`: nichts Passendes gefunden
+    pub covers: HashMap<String, Option<Arc<image::RgbaImage>>>,
+    pub covers_version: u64,
     pub update: Option<Update>,
     /// Fortschritt oder Fehler beim Aktualisieren, für die Anzeige
     pub update_status: String,
@@ -165,8 +171,10 @@ impl Engine {
             dirty: None,
             days: unpack(&saved.days),
             tracks: Vec::new(),
-            cover: None,
-            cover_version: 0,
+            logo: None,
+            logo_version: 0,
+            covers: HashMap::new(),
+            covers_version: 0,
             update: None,
             update_status: String::new(),
             updating: false,
@@ -187,8 +195,8 @@ impl Engine {
             let show = |data: &[u8]| {
                 if let Some(image) = platform::decode(data) {
                     let mut m = me.model();
-                    m.cover = Some(Arc::new(image));
-                    m.cover_version += 1;
+                    m.logo = Some(Arc::new(image));
+                    m.logo_version += 1;
                 }
             };
             if let Ok(data) = std::fs::read(&cached) {
@@ -238,6 +246,9 @@ impl Engine {
                 }
             }
         });
+
+        let me = engine.clone();
+        std::thread::spawn(move || me.cover_loop());
 
         let me = engine.clone();
         std::thread::spawn(move || me.tick_loop());
@@ -371,6 +382,43 @@ impl Engine {
                 platform::notify(&n.title, &n.body);
             }
             self.poke();
+        }
+    }
+
+    /// Sucht nach und nach die Bilder zum laufenden und zu den letzten Titeln.
+    fn cover_loop(&self) {
+        let agent = agent();
+        loop {
+            std::thread::sleep(Duration::from_millis(500));
+            let now = self.title();
+            let next = {
+                let m = self.model();
+                if !m.data.covers {
+                    continue;
+                }
+                std::iter::once(now.clone())
+                    .chain(m.tracks.iter().take(10).map(|t| format!("{} - {}", t.artist, t.title)))
+                    .find(|song| !m.covers.contains_key(song) && cover::search_url(song).is_some())
+            };
+            let Some(song) = next else { continue };
+            let Some(url) = cover::search_url(&song) else { continue };
+            // Netzfehler nicht merken, damit es später noch einmal versucht wird
+            let Ok(answer) = fetch(&agent, &address("JSFM_COVERS", &url)) else {
+                std::thread::sleep(Duration::from_secs(30));
+                continue;
+            };
+            let image = cover::pick(&answer, &song).and_then(|u| fetch(&agent, &u).ok()).and_then(|b| platform::decode(&b)).map(Arc::new);
+            {
+                let mut m = self.model();
+                if m.covers.len() >= 60 {
+                    m.covers.clear();
+                }
+                m.covers.insert(song, image);
+                m.covers_version += 1;
+            }
+            self.poke();
+            // Apple erlaubt nur etwa 20 Anfragen pro Minute
+            std::thread::sleep(Duration::from_secs(3));
         }
     }
 

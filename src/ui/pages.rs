@@ -365,6 +365,10 @@ impl App {
                 changed = true;
             }
         });
+        card(ui, p, "Titelbilder", |ui| {
+            changed |= ui.checkbox(&mut self.data.covers, "Bilder zu den Titeln anzeigen").changed();
+            label(ui, "Dafür werden Interpret und Titel an die Suche von Apple (iTunes) geschickt.", regular(12.0), p.muted);
+        });
         card(ui, p, "Updates", |ui| {
             label(ui, format!("Installiert: {}", crate::core::update::VERSION), regular(14.0), p.muted);
             changed |= ui.checkbox(&mut self.data.auto_update, "Neue Versionen automatisch installieren").changed();

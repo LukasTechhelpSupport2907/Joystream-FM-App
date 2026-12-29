@@ -39,10 +39,8 @@ impl App {
                         ui.set_width(52.0);
                         label(ui, t.time.get(..5).unwrap_or(&t.time), regular(12.0), p.muted);
                     });
-                } else {
-                    let (dot, _) = ui.allocate_exact_size(vec2(12.0, 24.0), Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 2.5, self.accent);
                 }
+                self.thumb(ui, &format!("{} - {}", t.artist, t.title));
                 let full = format!("{} - {}", t.artist, t.title);
                 let button = egui::Button::new(egui::RichText::new(&full).font(regular(14.0))).frame(false).truncate();
                 if ui.add(button).on_hover_text("Kopieren").clicked() {
@@ -69,6 +67,19 @@ impl App {
             let bar = Rect::from_min_max(pos2(x, rect.bottom() - h), pos2(x + (step - 3.0).max(1.0), rect.bottom()));
             let color = if *level > 0.0 { self.accent.gamma_multiply(0.55 + 0.45 * level) } else { self.pal().raised };
             ui.painter().rect_filled(bar, 2.0, color);
+        }
+    }
+
+    /// Kleines Bild vor einem Titel; ohne Treffer ein Platzhalter.
+    fn thumb(&self, ui: &mut Ui, song: &str) {
+        let p = self.pal();
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
+        match self.thumbs.get(song).filter(|_| self.data.covers) {
+            Some(tex) => egui::Image::from_texture((tex.id(), tex.resolution_vec2())).corner_radius(6.0).paint_at(ui, rect),
+            None => {
+                ui.painter().rect_filled(rect, 6.0, p.raised);
+                icons::draw(ui.painter(), Icon::Radio, rect.center(), p.muted);
+            }
         }
     }
 
@@ -223,6 +234,7 @@ impl App {
                         ui.set_width(95.0);
                         label(ui, &entry.time, regular(12.0), p.muted);
                     });
+                    self.thumb(ui, &entry.title);
                     let title = egui::RichText::new(&entry.title).font(regular(15.0));
                     if ui.add(egui::Button::new(title).frame(false).truncate()).clicked() {
                         ui.ctx().copy_text(entry.title.clone());

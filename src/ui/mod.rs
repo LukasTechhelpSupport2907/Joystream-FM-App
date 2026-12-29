@@ -77,8 +77,13 @@ pub struct App {
     tracks: Vec<Track>,
     title: String,
     open_failed: Arc<AtomicBool>,
+    logo: Option<egui::TextureHandle>,
+    logo_version: u64,
+    /// Bild zum laufenden Titel
     cover: Option<egui::TextureHandle>,
-    cover_version: u64,
+    cover_song: String,
+    thumbs: std::collections::HashMap<String, egui::TextureHandle>,
+    covers_version: u64,
     search: String,
     levels: [f32; BARS],
     frame_at: Instant,
@@ -141,7 +146,7 @@ impl App {
             speakers: Arc::default(), speakers_read: None,
             days: Vec::new(), day: 0, day_label: String::new(),
             log: Vec::new(), schedule_error: None, tracks: Vec::new(), title: String::new(),
-            open_failed: Arc::default(), cover: None, cover_version: 0, search: String::new(),
+            open_failed: Arc::default(), logo: None, logo_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
             levels: [0.0; BARS], frame_at: Instant::now(),
             shown_tab: tab, tab_since: Instant::now(), shown_title: String::new(), title_since: Instant::now(),
             cover_since: Instant::now(), theme_since: Instant::now() - Duration::from_secs(5), started: Instant::now(),
@@ -223,6 +228,8 @@ impl App {
     /// Stand des Motors für dieses Bild übernehmen.
     fn poll(&mut self, ctx: &egui::Context) {
         self.title = self.engine.title();
+        let mut logo = None;
+        let mut thumbs = None;
         let mut cover = None;
         {
             let m = self.engine.model();
@@ -246,17 +253,46 @@ impl App {
             self.schedule_error = m.schedule_error.clone();
             self.sleep_until = m.sleep_until;
             self.listened = m.listened;
-            if self.cover_version != m.cover_version {
-                self.cover_version = m.cover_version;
-                cover = Some(m.cover.clone());
+            if self.logo_version != m.logo_version {
+                self.logo_version = m.logo_version;
+                logo = Some(m.logo.clone());
+            }
+            if self.covers_version != m.covers_version {
+                self.covers_version = m.covers_version;
+                thumbs = Some(m.covers.clone());
+                self.cover_song.clear();
+            }
+            let song = if m.data.covers { self.title.clone() } else { String::new() };
+            if self.cover_song != song || (self.cover.is_some() && !m.data.covers) {
+                cover = Some(m.covers.get(&song).cloned().flatten());
+                self.cover_song = song;
             }
         }
         if let Some(d) = self.days.get(self.day) {
             self.day_label.clone_from(&d.label);
         }
+        if let Some(img) = logo {
+            self.logo = img.map(|i| texture(ctx, "logo", &i));
+        }
+        if let Some(all) = thumbs {
+            self.thumbs.retain(|song, _| all.contains_key(song));
+            for (song, img) in all {
+                if let Some(img) = img
+                    && !self.thumbs.contains_key(&song)
+                {
+                    let small = image::imageops::thumbnail(&*img, 96, 96);
+                    let tex = texture(ctx, "bildchen", &small);
+                    self.thumbs.insert(song, tex);
+                }
+            }
+        }
         if let Some(img) = cover {
-            self.cover = img.map(|i| texture(ctx, "cover", &i));
-            self.cover_since = Instant::now();
+            let new = img.map(|i| texture(ctx, "cover", &i));
+            // Nur beim Wechsel neu einblenden
+            if new.is_some() || self.cover.is_some() {
+                self.cover_since = Instant::now();
+            }
+            self.cover = new;
         }
         #[cfg(target_os = "android")]
         if let Some(text) = platform::SEARCH.lock().unwrap().take() {

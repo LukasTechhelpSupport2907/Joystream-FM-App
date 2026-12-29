@@ -18,7 +18,7 @@ impl App {
     }
 
     pub(super) fn paint_brand(&self, painter: &egui::Painter, rect: Rect, text: Color32, alpha: f32) {
-        if let Some(logo) = &self.cover {
+        if let Some(logo) = &self.logo {
             let s = logo.resolution_vec2();
             let fit = Rect::from_center_size(rect.center(), s * (rect.width() / s.x).min(rect.height() / s.y));
             let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
@@ -343,7 +343,7 @@ impl App {
                 } else {
                     // Schmal: kleines Logo oder die Anfangsbuchstaben
                     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
-                    if self.cover.is_some() {
+                    if self.logo.is_some() {
                         self.paint_brand(ui.painter(), r.shrink(2.0), p.text, 1.0);
                     } else {
                         ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "JS", display(26.0), self.accent);
