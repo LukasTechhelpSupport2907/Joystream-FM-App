@@ -48,12 +48,14 @@ impl App {
     fn navigation(&mut self, ui: &mut Ui, vertical: bool, labels: bool) {
         let p = self.pal();
         let marker = ui.painter().add(egui::Shape::Noop);
-        let narrow = [TABS[0], TABS[1], TABS[3], TABS[4], (Tab::More, "Mehr", Icon::Sliders)];
+        // Niedrige Fenster (Fernseher): Einträge enger setzen, damit alle passen
+        let row = if vertical && ui.ctx().content_rect().height() < 700.0 { 32.0 } else { 42.0 };
+        let narrow = [TABS[0], TABS[1], TABS[4], TABS[5], (Tab::More, "Mehr", Icon::Sliders)];
         let items: &[(Tab, &str, Icon)] = if vertical { &TABS } else { &narrow };
         let width = ui.available_width() / items.len() as f32 - 6.0;
         let hidden = !matches!(self.tab, Tab::Radio | Tab::Schedule | Tab::History | Tab::Notices);
         for &(tab, name, icon) in items {
-            let size = if vertical { vec2(ui.available_width(), 42.0) } else { vec2(width, 52.0) };
+            let size = if vertical { vec2(ui.available_width(), row) } else { vec2(width, 52.0) };
             let (rect, r) = ui.allocate_exact_size(size, Sense::click());
             r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
             let active = self.tab == tab || (!vertical && tab == Tab::More && hidden);
@@ -101,6 +103,9 @@ impl App {
     pub(super) fn play_button(&self, ui: &mut Ui, diameter: f32) {
         let (rect, r) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::click());
         let on = self.engine.player.audible();
+        if ui.ctx().data_mut(|d| d.remove_temp::<bool>(egui::Id::unique("fokus_play"))).is_some() {
+            r.request_focus();
+        }
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, if on { "Pause" } else { "Abspielen" }));
         let p = ui.painter();
         let c = rect.center();
@@ -296,6 +301,33 @@ impl App {
         true
     }
 
+    /// Tasten von Fernbedienung und Tastatur (Fire TV, Android TV).
+    fn remote_keys(&mut self, ui: &mut Ui, free: bool) {
+        use egui::Key;
+        let pressed = |keys: &[Key]| ui.input(|i| keys.iter().any(|k| i.key_pressed(*k)));
+        if pressed(&[Key::MediaPlayPause]) {
+            self.toggle();
+        }
+        if pressed(&[Key::MediaStop]) {
+            self.engine.player.stop(false);
+        }
+        // Ohne ausgewählten Knopf landet der erste Druck auf dem Steuerkreuz auf „Abspielen“
+        if cfg!(target_os = "android") && free && pressed(&[Key::ArrowUp, Key::ArrowDown, Key::ArrowLeft, Key::ArrowRight, Key::Enter]) {
+            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("fokus_play"), true));
+        }
+    }
+
+    /// Deutlicher Rahmen um den gewählten Knopf, damit man ihn am Fernseher sieht.
+    pub(super) fn focus_ring(&self, ui: &Ui) {
+        if !cfg!(target_os = "android") {
+            return;
+        }
+        let ctx = ui.ctx();
+        let Some(r) = ctx.memory(|m| m.focused()).and_then(|id| ctx.read_response(id)) else { return };
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("fokusrahmen"));
+        ctx.layer_painter(layer).rect_stroke(r.rect.expand(3.0), 8.0, Stroke::new(2.5, self.accent), egui::StrokeKind::Outside);
+    }
+
     pub(super) fn shell(&mut self, ui: &mut Ui) {
         let p = self.pal();
         // Zurück-Taste unter Android: erst zur Startseite, dann in den Hintergrund
@@ -308,6 +340,7 @@ impl App {
             }
         }
         let free = ui.ctx().memory(|m| m.focused().is_none());
+        self.remote_keys(ui, free);
         if free && ui.input(|i| i.key_pressed(egui::Key::Space)) {
             self.toggle();
         }
@@ -352,12 +385,14 @@ impl App {
                 ui.add_space(14.0);
                 self.navigation(ui, true, labels);
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
-                    if width >= 900.0 && ui.button(if open { "‹ Einklappen" } else { "›" }).clicked() {
+                    if width >= 900.0 && ui.ctx().content_rect().height() >= 700.0 && ui.button(if open { "‹ Einklappen" } else { "›" }).clicked() {
                         self.data.sidebar_open = !self.data.sidebar_open;
                         self.save_soon();
                     }
                     ui.add_space(8.0);
-                    if labels {
+                    if ui.ctx().content_rect().height() < 700.0 {
+                        // Dort fehlt der Platz für die große Uhr
+                    } else if labels {
                         self.clock(ui, true);
                     } else {
                         line(ui, chrono::Local::now().format("%H:%M").to_string(), display(17.0), p.text);

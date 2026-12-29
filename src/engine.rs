@@ -2,6 +2,7 @@
 //! Sendeplan vergleichen, erinnern. Läuft auch, wenn kein Fenster sichtbar ist.
 use crate::audio::player::{Player, State};
 use crate::core::api::{self, Track};
+use crate::core::team::{self, Member};
 use crate::core::cover;
 use crate::core::plan::{self, Notice};
 use crate::core::schedule::{self, Day, Show};
@@ -19,7 +20,7 @@ use std::time::{Duration, Instant};
 pub const SITE: &str = "https://www.joystream-fm.de";
 const SCHEDULE: &str = "https://panel.joystream-fm.de/public/sendeplan";
 const TRACKS: &str = "https://panel.joystream-fm.de/api/tracklist.php";
-const LOGO: &str = "https://www.joystream-fm.de/transparent-logo.png";
+const TEAM: &str = "https://www.joystream-fm.de/team.php";
 const STREAM: &str = "https://radioserver01.ipgenservices.de:8100/radio.mp3";
 
 /// Eintrag der Benachrichtigungsübersicht.
@@ -35,9 +36,10 @@ pub struct Model {
     dirty: Option<Instant>,
     pub days: Vec<Day>,
     pub tracks: Vec<Track>,
-    /// Logo des Senders
-    pub logo: Option<Arc<image::RgbaImage>>,
-    pub logo_version: u64,
+    pub team: Vec<Member>,
+    /// Profilbilder je Name
+    pub faces: HashMap<String, Arc<image::RgbaImage>>,
+    pub team_version: u64,
     /// Titelbilder je „Interpret - Titel“; `None`: nichts Passendes gefunden
     pub covers: HashMap<String, Option<Arc<image::RgbaImage>>>,
     pub covers_version: u64,
@@ -171,8 +173,9 @@ impl Engine {
             dirty: None,
             days: unpack(&saved.days),
             tracks: Vec::new(),
-            logo: None,
-            logo_version: 0,
+            team: Vec::new(),
+            faces: HashMap::new(),
+            team_version: 0,
             covers: HashMap::new(),
             covers_version: 0,
             update: None,
@@ -190,25 +193,10 @@ impl Engine {
         let me = engine.clone();
         std::thread::spawn(move || {
             let agent = agent();
-            // Logo des Senders: erst die gemerkte Kopie, dann frisch von der Webseite
-            let cached = me.dir.join("logo.png");
-            let show = |data: &[u8]| {
-                if let Some(image) = platform::decode(data) {
-                    let mut m = me.model();
-                    m.logo = Some(Arc::new(image));
-                    m.logo_version += 1;
-                }
-            };
-            if let Ok(data) = std::fs::read(&cached) {
-                show(&data);
-            }
-            let mut logo_done = false;
+            let mut team_at: Option<Instant> = None;
             loop {
-                if !logo_done && let Ok(data) = fetch(&agent, &address("JSFM_LOGO", LOGO)) {
-                    let _ = std::fs::create_dir_all(&me.dir);
-                    let _ = std::fs::write(&cached, &data);
-                    show(&data);
-                    logo_done = true;
+                if team_at.is_none_or(|t| t.elapsed() > Duration::from_secs(600)) && me.load_team(&agent) {
+                    team_at = Some(Instant::now());
                 }
                 if let Some(t) = fetch(&agent, &address("JSFM_TRACKS", TRACKS)).ok().and_then(|b| api::tracks(&b)) {
                     me.model().tracks = t;
@@ -383,6 +371,24 @@ impl Engine {
             }
             self.poke();
         }
+    }
+
+    fn load_team(&self, agent: &ureq::Agent) -> bool {
+        let url = address("JSFM_TEAM", TEAM);
+        let Some(team) = fetch(agent, &url).ok().and_then(|b| team::parse(&b)) else { return false };
+        let faces = team
+            .iter()
+            .filter(|m| m.image.starts_with("https://") || (url.starts_with("http://127.") && m.image.starts_with("http://127.")))
+            .filter_map(|m| {
+                let image = platform::decode(&fetch(agent, &m.image).ok()?)?;
+                Some((m.name.clone(), Arc::new(image)))
+            })
+            .collect();
+        let mut model = self.model();
+        model.team = team;
+        model.faces = faces;
+        model.team_version += 1;
+        true
     }
 
     /// Sucht nach und nach die Bilder zum laufenden und zu den letzten Titeln.

@@ -4,6 +4,7 @@ use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, vec2
 #[derive(Clone, Copy)]
 pub enum Icon {
     Radio,
+    Team,
     Calendar,
     Clock,
     Info,
@@ -21,6 +22,12 @@ pub fn draw(p: &Painter, icon: Icon, c: Pos2, color: Color32) {
         p.line_segment([a, b], s);
     };
     match icon {
+        Icon::Team => {
+            p.circle_stroke(at(-3.0, -3.5), 3.5, s);
+            p.circle_stroke(at(5.0, -2.0), 2.5, s);
+            p.add(Shape::line(vec![at(-9.0, 7.0), at(-7.0, 2.5), at(1.0, 2.5), at(3.0, 7.0)], s));
+            p.add(Shape::line(vec![at(5.0, 3.0), at(8.0, 3.5), at(9.0, 7.0)], s));
+        }
         Icon::Radio => {
             for (x, h) in [(-6.0, 4.0), (-2.0, 8.0), (2.0, 5.0), (6.0, 7.0)] {
                 line(at(x, -h), at(x, h));

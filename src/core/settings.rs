@@ -22,6 +22,8 @@ pub enum Motion {
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
 pub struct Notify {
+    /// Moderatoren, deren Sendungen keine Meldung auslösen
+    pub muted: Vec<String>,
     pub daily: bool,
     pub daily_overview: bool,
     pub reminder: bool,
@@ -35,7 +37,7 @@ pub struct Notify {
 
 impl Default for Notify {
     fn default() -> Self {
-        Self { daily: true, daily_overview: true, reminder: true, added: true, cancelled: true, moved: true, media: true, daily_hour: 10 }
+        Self { muted: Vec::new(), daily: true, daily_overview: true, reminder: true, added: true, cancelled: true, moved: true, media: true, daily_hour: 10 }
     }
 }
 
@@ -82,7 +84,7 @@ impl Default for Data {
         Self {
             volume: 1.0,
             output_device: String::new(),
-            accent: "#8b5cf6".into(),
+            accent: "#f47100".into(),
             history: Vec::new(),
             theme: ThemeMode::System,
             preconnect: true,
@@ -119,7 +121,12 @@ pub fn read_json<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
 
 impl Data {
     pub fn load(dir: &Path) -> Self {
-        read_json(&dir.join("daten.json"))
+        let mut data: Data = read_json(&dir.join("daten.json"));
+        // Das frühere Violett war die Voreinstellung; der Sender ist jetzt orange
+        if data.accent == "#8b5cf6" {
+            data.accent = "#f47100".into();
+        }
+        data
     }
     pub fn save(&self, dir: &Path) {
         write_json(&dir.join("daten.json"), self);

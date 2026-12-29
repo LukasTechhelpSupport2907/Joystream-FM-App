@@ -2,6 +2,7 @@
 //! Rein rechnend: Zeit und Plan kommen von außen, der Zustand wird gespeichert.
 use super::schedule::{Day, Show, date_of};
 use super::settings::Notify;
+use super::team::wanted;
 use chrono::{Duration, NaiveDate, NaiveDateTime, Timelike};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -87,7 +88,7 @@ pub fn update(state: &mut State, days: &[Day], now: NaiveDateTime, set: &Notify)
         let Some(i) = added.iter().position(|a| a.same_show(g)) else { return true };
         let a = added.remove(i);
         state.reminded.remove(&key(g));
-        if set.moved {
+        if set.moved && wanted(&set.muted, &a.host) {
             out.push(Notice {
                 kind: Kind::Moved,
                 title: "Sendung verschoben".into(),
@@ -98,14 +99,14 @@ pub fn update(state: &mut State, days: &[Day], now: NaiveDateTime, set: &Notify)
     });
     for g in gone {
         state.reminded.remove(&key(g));
-        if state.cancelled.insert(key(g)) && set.cancelled {
+        if state.cancelled.insert(key(g)) && set.cancelled && wanted(&set.muted, &g.host) {
             out.push(Notice { kind: Kind::Cancelled, title: "Sendung abgesagt".into(), body: format!("{} ({})", g.line(), g.start.format("%d.%m.")) });
         }
     }
     for a in added {
         let returned = state.cancelled.remove(&key(a));
         // Beim allerersten Blick auf einen Tag ist nichts "neu"
-        if (state.days.contains(&a.start.date()) || returned) && set.added {
+        if (state.days.contains(&a.start.date()) || returned) && set.added && wanted(&set.muted, &a.host) {
             out.push(Notice { kind: Kind::Added, title: "Neue Sendung".into(), body: format!("{} ({})", a.line(), a.start.format("%d.%m.")) });
         }
     }
@@ -125,7 +126,7 @@ pub fn update(state: &mut State, days: &[Day], now: NaiveDateTime, set: &Notify)
 pub fn due(state: &mut State, days: &[Day], now: NaiveDateTime, set: &Notify) -> Vec<Notice> {
     let mut out = Vec::new();
     for p in &state.known {
-        if now >= p.start - Duration::minutes(LEAD) && now < p.start && state.reminded.insert(key(p)) && set.reminder {
+        if now >= p.start - Duration::minutes(LEAD) && now < p.start && state.reminded.insert(key(p)) && set.reminder && wanted(&set.muted, &p.host) {
             let left = ((p.start - now).num_seconds() + 59) / 60;
             out.push(Notice {
                 kind: Kind::Reminder,
@@ -159,7 +160,7 @@ pub fn next_wake(state: &State, now: NaiveDateTime, set: &Notify) -> Option<Naiv
     let reminder = state
         .known
         .iter()
-        .filter(|p| set.reminder && !state.reminded.contains(&key(p)))
+        .filter(|p| set.reminder && wanted(&set.muted, &p.host) && !state.reminded.contains(&key(p)))
         .map(|p| p.start - Duration::minutes(LEAD));
     let daily = (set.daily || set.daily_overview)
         .then(|| {

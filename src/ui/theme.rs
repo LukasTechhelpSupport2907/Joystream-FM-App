@@ -18,16 +18,16 @@ const fn rgb(n: u32) -> Color32 {
 }
 
 pub const DARK: Palette = Palette {
-    bg: rgb(0x111114), side: rgb(0x0b0b0d), card: rgb(0x1a1a1f), raised: rgb(0x26262d),
-    line: rgb(0x2b2b32), text: rgb(0xf3f1ec), muted: rgb(0x9d9a96),
+    bg: rgb(0x110d0a), side: rgb(0x0b0806), card: rgb(0x1b1511), raised: rgb(0x2a211a),
+    line: rgb(0x33281f), text: rgb(0xf3f1ec), muted: rgb(0x9d9a96),
 };
 pub const LIGHT: Palette = Palette {
     bg: rgb(0xf4f2ee), side: rgb(0xebe8e2), card: rgb(0xffffff), raised: rgb(0xe7e3dc),
     line: rgb(0xddd8d0), text: rgb(0x17161a), muted: rgb(0x66625e),
 };
 
-pub const ACCENTS: [&str; 6] = ["#8b5cf6", "#d9366f", "#e8492e", "#f47100", "#1f8ad6", "#1e9e6a"];
-pub const ACCENT: Color32 = rgb(0x8b5cf6);
+pub const ACCENTS: [&str; 6] = ["#f47100", "#ffb01f", "#e8492e", "#d9366f", "#1f8ad6", "#1e9e6a"];
+pub const ACCENT: Color32 = rgb(0xf47100);
 
 pub fn regular(size: f32) -> FontId {
     FontId::new(size, FontFamily::Proportional)

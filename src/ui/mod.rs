@@ -39,6 +39,7 @@ const SLOGAN: &str = "Dein Sound. Deine Leute.";
 enum Tab {
     Radio,
     Sound,
+    Team,
     Schedule,
     History,
     Notices,
@@ -48,9 +49,10 @@ enum Tab {
     More,
 }
 
-const TABS: [(Tab, &str, Icon); 7] = [
+const TABS: [(Tab, &str, Icon); 8] = [
     (Tab::Radio, "Radio", Icon::Radio),
     (Tab::Schedule, "Sendeplan", Icon::Calendar),
+    (Tab::Team, "Team", Icon::Team),
     (Tab::Sound, "Klang", Icon::Sound),
     (Tab::History, "Titel", Icon::Clock),
     (Tab::Notices, "Meldungen", Icon::Bell),
@@ -78,7 +80,10 @@ pub struct App {
     title: String,
     open_failed: Arc<AtomicBool>,
     logo: Option<egui::TextureHandle>,
-    logo_version: u64,
+    logo_dark: bool,
+    team: Vec<crate::core::team::Member>,
+    faces: std::collections::HashMap<String, egui::TextureHandle>,
+    team_version: u64,
     /// Bild zum laufenden Titel
     cover: Option<egui::TextureHandle>,
     cover_song: String,
@@ -138,6 +143,7 @@ impl App {
             Ok("info") => Tab::Info,
             Ok("optionen") => Tab::Settings,
             Ok("klang") => Tab::Sound,
+            Ok("team") => Tab::Team,
             _ => Tab::Radio,
         };
         let mut app = Self {
@@ -146,7 +152,7 @@ impl App {
             speakers: Arc::default(), speakers_read: None,
             days: Vec::new(), day: 0, day_label: String::new(),
             log: Vec::new(), schedule_error: None, tracks: Vec::new(), title: String::new(),
-            open_failed: Arc::default(), logo: None, logo_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
+            open_failed: Arc::default(), logo: None, logo_dark: true, team: Vec::new(), faces: Default::default(), team_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
             levels: [0.0; BARS], frame_at: Instant::now(),
             shown_tab: tab, tab_since: Instant::now(), shown_title: String::new(), title_since: Instant::now(),
             cover_since: Instant::now(), theme_since: Instant::now() - Duration::from_secs(5), started: Instant::now(),
@@ -228,7 +234,13 @@ impl App {
     /// Stand des Motors für dieses Bild übernehmen.
     fn poll(&mut self, ctx: &egui::Context) {
         self.title = self.engine.title();
-        let mut logo = None;
+        let mut faces = None;
+        // Das Logo liegt der App bei, je eine Fassung für dunkel und hell
+        if self.logo.is_none() || self.logo_dark != self.dark {
+            self.logo_dark = self.dark;
+            let bytes: &[u8] = if self.dark { include_bytes!("../../assets/brand/logo.png") } else { include_bytes!("../../assets/brand/logo-hell.png") };
+            self.logo = platform::decode(bytes).map(|i| texture(ctx, "logo", &i));
+        }
         let mut thumbs = None;
         let mut cover = None;
         {
@@ -253,9 +265,10 @@ impl App {
             self.schedule_error = m.schedule_error.clone();
             self.sleep_until = m.sleep_until;
             self.listened = m.listened;
-            if self.logo_version != m.logo_version {
-                self.logo_version = m.logo_version;
-                logo = Some(m.logo.clone());
+            if self.team_version != m.team_version {
+                self.team_version = m.team_version;
+                self.team.clone_from(&m.team);
+                faces = Some(m.faces.clone());
             }
             if self.covers_version != m.covers_version {
                 self.covers_version = m.covers_version;
@@ -271,8 +284,14 @@ impl App {
         if let Some(d) = self.days.get(self.day) {
             self.day_label.clone_from(&d.label);
         }
-        if let Some(img) = logo {
-            self.logo = img.map(|i| texture(ctx, "logo", &i));
+        if let Some(all) = faces {
+            self.faces = all
+                .into_iter()
+                .map(|(name, img)| {
+                    let small = image::imageops::thumbnail(&*img, 160, 160);
+                    (name, texture(ctx, "gesicht", &small))
+                })
+                .collect();
         }
         if let Some(all) = thumbs {
             self.thumbs.retain(|song, _| all.contains_key(song));
@@ -369,6 +388,7 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
         self.shell(ui);
+        self.focus_ring(ui);
     }
 
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {

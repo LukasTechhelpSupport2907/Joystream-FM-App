@@ -1,5 +1,6 @@
 //! Die Seiten: Radio, Meldungen, Info, Optionen, Mehr.
 use super::*;
+use crate::core::team;
 
 impl App {
     fn update_card(&mut self, ui: &mut Ui) {
@@ -25,12 +26,66 @@ impl App {
         match self.tab {
             Tab::Radio => self.radio(ui),
             Tab::Sound => self.sound(ui),
+            Tab::Team => self.team_page(ui),
             Tab::Schedule => self.schedule(ui),
             Tab::History => self.history(ui),
             Tab::Notices => self.notices(ui),
             Tab::Info => self.info(ui),
             Tab::Settings => self.settings(ui),
             Tab::More => self.more(ui),
+        }
+    }
+
+    /// Alle aus dem Team, dazu wer sonst im Sendeplan steht.
+    fn team_page(&mut self, ui: &mut Ui) {
+        let p = self.pal();
+        let mut people: Vec<(String, String)> = self.team.iter().map(|m| (m.name.clone(), m.role.clone())).collect();
+        let hosts = self.days.iter().flat_map(|d| &d.shows).flat_map(|s| team::names(&s.host));
+        for name in hosts {
+            if !people.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
+                people.push((name, "Moderation".into()));
+            }
+        }
+        let mut changed = false;
+        card(ui, p, "Team und Benachrichtigungen", |ui| {
+            label(ui, "Wähle, bei wessen Sendungen du eine Meldung bekommen möchtest. Die tägliche Übersicht zeigt immer alle.", regular(13.0), p.muted);
+            if people.is_empty() {
+                label(ui, "Zurzeit ist noch niemand eingetragen.", regular(14.0), p.muted);
+            }
+        });
+        for (name, role) in people {
+            card(ui, p, "", |ui| {
+                ui.horizontal(|ui| {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(56.0), Sense::hover());
+                    match self.faces.get(&name) {
+                        Some(tex) => egui::Image::from_texture((tex.id(), tex.resolution_vec2())).corner_radius(28.0).paint_at(ui, rect),
+                        None => {
+                            ui.painter().circle_filled(rect.center(), 28.0, self.accent.gamma_multiply(0.25));
+                            let first: String = name.chars().take(1).collect::<String>().to_uppercase();
+                            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, first, display(24.0), self.accent);
+                        }
+                    }
+                    ui.add_space(10.0);
+                    ui.vertical(|ui| {
+                        label(ui, name.clone(), medium(16.0), p.text);
+                        if !role.is_empty() {
+                            label(ui, role.clone(), regular(12.0), p.muted);
+                        }
+                        let muted = &mut self.data.notify.muted;
+                        let mut on = !muted.iter().any(|m| m.eq_ignore_ascii_case(&name));
+                        if ui.checkbox(&mut on, "Sendungen melden").changed() {
+                            muted.retain(|m| !m.eq_ignore_ascii_case(&name));
+                            if !on {
+                                muted.push(name.clone());
+                            }
+                            changed = true;
+                        }
+                    });
+                });
+            });
+        }
+        if changed {
+            self.save_soon();
         }
     }
 
