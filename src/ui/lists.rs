@@ -111,7 +111,7 @@ impl App {
         let live = list.iter().find(|(start, ..)| *start <= now);
         card(ui, p, if live.is_some() { "Jetzt auf Sendung" } else { "Als Nächstes" }, |ui| {
             let Some((start, end, show)) = live.or(list.first()) else {
-                let text = if self.days.is_empty() { "Sendeplan wird geladen …" } else { "Gerade ist keine Sendung eingetragen." };
+                let text = if self.days.is_empty() { "Sendeplan wird geladen …" } else { "Aktuell keine geplanten Sendungen" };
                 label(ui, text, regular(14.0), p.muted);
                 return;
             };
@@ -135,7 +135,7 @@ impl App {
         card(ui, p, "Demnächst", |ui| {
             let next: Vec<_> = self.upcoming().into_iter().filter(|(start, ..)| *start > now).take(4).collect();
             if next.is_empty() {
-                label(ui, "Noch nichts Weiteres eingetragen.", regular(13.0), p.muted);
+                label(ui, "Aktuell keine geplanten Sendungen", regular(13.0), p.muted);
             }
             for (start, _, show) in next {
                 let day = WEEKDAYS[start.weekday().num_days_from_monday() as usize];
@@ -155,6 +155,14 @@ impl App {
 
     pub(super) fn schedule(&mut self, ui: &mut Ui) {
         let p = self.pal();
+        if !self.days.is_empty() && self.days.iter().all(|d| d.shows.is_empty()) {
+            card(ui, p, "Sendeplan", |ui| label(ui, "Aktuell keine geplanten Sendungen", display(22.0), p.text));
+            if ui.button("Neu laden").clicked() {
+                self.engine.refresh();
+                self.engine.toast("Sendeplan wird neu geladen");
+            }
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
             for (i, day) in self.days.iter().enumerate() {
                 let Some(d) = date_of(&day.label) else { continue };

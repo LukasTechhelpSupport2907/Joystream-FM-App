@@ -92,6 +92,45 @@ pub fn parse(html: &str, today: NaiveDate) -> Option<Vec<Day>> {
     (!days.is_empty()).then_some(days)
 }
 
+/// Schnittstelle `/api/sendeplan`. `[]` heißt: nichts geplant. `None`, wenn die
+/// Antwort nicht lesbar ist (dann zählt die öffentliche Sendeplan-Seite).
+pub fn parse_api(json: &[u8], today: NaiveDate) -> Option<Vec<Day>> {
+    let mut value: serde_json::Value = serde_json::from_slice(json).ok()?;
+    for key in ["data", "sendungen", "shows", "sendeplan"] {
+        if value[key].is_array() {
+            value = value[key].take();
+        }
+    }
+    let list = value.as_array()?;
+    let mut days: Vec<Day> = (0..7).map(|o| Day { label: label(today + Duration::days(o)), shows: Vec::new() }).collect();
+    let mut read = 0;
+    for entry in list {
+        let field = |names: &[&str]| names.iter().filter_map(|n| entry[*n].as_str()).map(str::trim).find(|v| !v.is_empty()).unwrap_or_default().to_string();
+        let start = field(&["start", "von", "start_time", "startzeit", "start_zeit"]);
+        let when = field(&["date", "datum", "day", "tag", "wochentag"]);
+        let date = NaiveDate::parse_from_str(&when, "%Y-%m-%d")
+            .or_else(|_| NaiveDate::parse_from_str(&when, "%d.%m.%Y"))
+            .or_else(|_| NaiveDate::parse_from_str(start.get(..10).unwrap_or_default(), "%Y-%m-%d"))
+            .ok()
+            .or_else(|| (0..7).map(|o| today + Duration::days(o)).find(|d| when == WEEKDAYS[d.weekday().num_days_from_monday() as usize]));
+        let title = field(&["title", "titel", "show", "sendung", "name"]);
+        let host = field(&["dj", "moderator", "host", "dj_name", "username"]);
+        let (Some(date), Some(&begin)) = (date, times(&start).first()) else { continue };
+        if title.is_empty() && host.is_empty() {
+            continue;
+        }
+        read += 1;
+        let end = times(&field(&["end", "ende", "bis", "end_time", "endzeit", "end_zeit"])).first().copied().unwrap_or(begin + Duration::hours(1));
+        let offset = (date - today).num_days();
+        if let Some(day) = usize::try_from(offset).ok().and_then(|i| days.get_mut(i)) {
+            let title = if title.is_empty() { "Live-Sendung".into() } else { title };
+            day.shows.push(Show { title, host, start: begin, end, genre: field(&["genre"]) });
+        }
+    }
+    days.iter_mut().for_each(|d| d.shows.sort_by_key(|s| s.start));
+    (read > 0 || list.is_empty()).then_some(days)
+}
+
 /// "Mittwoch 23. Dezember 2026" -> Datum
 pub fn date_of(label: &str) -> Option<NaiveDate> {
     const MONTHS: [&str; 12] = [
@@ -139,5 +178,15 @@ mod tests {
         assert_eq!(s.time_text(), "20:00 – 22:00");
         assert_eq!(date_of(&days[1].label), NaiveDate::from_ymd_opt(2026, 12, 29));
         assert!(parse("<p>Wartungsarbeiten</p>", today()).is_none());
+    }
+
+    #[test]
+    fn panel_interface() {
+        let empty = parse_api(b"[]", today()).unwrap();
+        assert!(empty.len() == 7 && empty.iter().all(|d| d.shows.is_empty()));
+        let days = parse_api(br#"[{"datum":"2026-12-29","start":"20:00","ende":"22:00","titel":"Abend","dj":"Kim"}]"#, today()).unwrap();
+        assert_eq!((days[1].shows[0].host.as_str(), days[1].shows[0].time_text()), ("Kim", "20:00 – 22:00".to_string()));
+        assert!(parse_api(br#"[{"was":"anderes"}]"#, today()).is_none());
+        assert!(parse_api(br#"{"ok":false}"#, today()).is_none());
     }
 }

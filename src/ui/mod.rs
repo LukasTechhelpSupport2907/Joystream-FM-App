@@ -85,6 +85,8 @@ pub struct App {
     slides: Vec<egui::TextureHandle>,
     /// Verschiebung durch die Pfeile im Startbild
     slide_shift: i64,
+    slides_key: &'static str,
+    thema: crate::core::thema::Thema,
     team: Vec<crate::core::team::Member>,
     faces: std::collections::HashMap<String, egui::TextureHandle>,
     team_version: u64,
@@ -110,6 +112,12 @@ pub struct App {
 pub fn window_icon() -> egui::IconData {
     let img = image::load_from_memory(include_bytes!("../../assets/icon/joystreamfm.png")).expect("eingebautes Icon").to_rgba8();
     egui::IconData { width: img.width(), height: img.height(), rgba: img.into_raw() }
+}
+
+/// Thema des heutigen Tages; `JSFM_THEMA` zeigt eine Vorschau.
+fn today() -> crate::core::thema::Thema {
+    let preview = std::env::var("JSFM_THEMA").ok().and_then(|n| crate::core::thema::named(&n));
+    preview.unwrap_or_else(|| crate::core::thema::am(chrono::Local::now().date_naive()))
 }
 
 fn texture(ctx: &egui::Context, name: &str, img: &image::RgbaImage) -> egui::TextureHandle {
@@ -156,7 +164,7 @@ impl App {
             speakers: Arc::default(), speakers_read: None,
             days: Vec::new(), day: 0, day_label: String::new(),
             log: Vec::new(), schedule_error: None, tracks: Vec::new(), title: String::new(),
-            open_failed: Arc::default(), logo: None, logo_dark: true, slides: Vec::new(), slide_shift: 0, team: Vec::new(), faces: Default::default(), team_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
+            open_failed: Arc::default(), logo: None, logo_dark: true, slides: Vec::new(), slide_shift: 0, slides_key: "", thema: today(), team: Vec::new(), faces: Default::default(), team_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
             levels: [0.0; BARS], frame_at: Instant::now(),
             shown_tab: tab, tab_since: Instant::now(), shown_title: String::new(), title_since: Instant::now(),
             cover_since: Instant::now(), theme_since: Instant::now() - Duration::from_secs(5), started: Instant::now(),
@@ -239,11 +247,12 @@ impl App {
     fn poll(&mut self, ctx: &egui::Context) {
         self.title = self.engine.title();
         let mut faces = None;
-        // Das Logo liegt der App bei, je eine Fassung für dunkel und hell
-        if self.logo.is_none() || self.logo_dark != self.dark {
+        // Logo und Startbild richten sich nach Jahreszeit und Anlass
+        let thema = today();
+        if self.logo.is_none() || self.logo_dark != self.dark || self.thema != thema {
             self.logo_dark = self.dark;
-            let bytes: &[u8] = if self.dark { include_bytes!("../../assets/brand/logo.png") } else { include_bytes!("../../assets/brand/logo-hell.png") };
-            self.logo = platform::decode(bytes).map(|i| texture(ctx, "logo", &i));
+            self.thema = thema;
+            self.logo = platform::decode(hero::logo(thema.key, self.dark)).map(|i| texture(ctx, "logo", &i));
         }
         let mut thumbs = None;
         let mut cover = None;

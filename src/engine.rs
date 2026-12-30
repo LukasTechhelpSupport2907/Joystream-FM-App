@@ -87,6 +87,11 @@ fn address(var: &str, default: &str) -> String {
 }
 
 fn load_days(agent: &ureq::Agent) -> Result<Vec<Day>, String> {
+    let api = format!("{}/api/sendeplan", address("JSFM_PANEL", team::PANEL));
+    let today = Local::now().date_naive();
+    if let Some(days) = fetch(agent, &api).ok().and_then(|b| schedule::parse_api(&b, today)) {
+        return Ok(days);
+    }
     let page = fetch(agent, &address("JSFM_SCHEDULE", SCHEDULE)).map_err(|e| format!("Sendeplan nicht erreichbar: {e}"))?;
     schedule::parse(&String::from_utf8_lossy(&page), Local::now().date_naive()).ok_or_else(|| "Sendeplan konnte nicht gelesen werden".into())
 }

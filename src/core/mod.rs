@@ -6,3 +6,4 @@ pub mod plan;
 pub mod schedule;
 pub mod settings;
 pub mod team;
+pub mod thema;
