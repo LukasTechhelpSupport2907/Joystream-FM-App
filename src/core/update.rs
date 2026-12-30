@@ -9,6 +9,9 @@ pub const VERSION: &str = match option_env!("JSFM_VERSION") {
     Some(v) => v,
     None => env!("CARGO_PKG_VERSION"),
 };
+/// Android mit festem Schlüssel: die App installiert selbst (siehe `android/build.sh`).
+pub const SILENT: bool = option_env!("JSFM_SILENT").is_some();
+
 pub const RELEASES: &str = "https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest";
 const LATEST: &str = "https://api.github.com/repos/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest";
 
