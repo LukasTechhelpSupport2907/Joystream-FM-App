@@ -20,7 +20,6 @@ use std::time::{Duration, Instant};
 pub const SITE: &str = "https://www.joystream-fm.de";
 const SCHEDULE: &str = "https://panel.joystream-fm.de/public/sendeplan";
 const TRACKS: &str = "https://panel.joystream-fm.de/api/tracklist.php";
-const TEAM: &str = "https://www.joystream-fm.de/team.php";
 const STREAM: &str = "https://radioserver01.ipgenservices.de:8100/radio.mp3";
 
 /// Eintrag der Benachrichtigungsübersicht.
@@ -374,11 +373,16 @@ impl Engine {
     }
 
     fn load_team(&self, agent: &ureq::Agent) -> bool {
-        let url = address("JSFM_TEAM", TEAM);
-        let Some(team) = fetch(agent, &url).ok().and_then(|b| team::parse(&b)) else { return false };
+        let base = address("JSFM_PANEL", team::PANEL);
+        let url = format!("{base}/includes/team_mitglieder");
+        let Some(list) = fetch(agent, &url).ok().and_then(|b| team::parse_list(&b)) else { return false };
+        let team: Vec<Member> = list
+            .into_iter()
+            .map(|(id, name)| team::member(name, &fetch(agent, &format!("{url}?id={id}")).unwrap_or_default(), &base))
+            .collect();
         let faces = team
             .iter()
-            .filter(|m| m.image.starts_with("https://") || (url.starts_with("http://127.") && m.image.starts_with("http://127.")))
+            .filter(|m| !m.image.is_empty())
             .filter_map(|m| {
                 let image = platform::decode(&fetch(agent, &m.image).ok()?)?;
                 Some((m.name.clone(), Arc::new(image)))

@@ -1,6 +1,7 @@
 //! Oberfläche. Dieselbe auf Linux, Windows und Android; sie passt sich der Breite an.
 mod chrome;
 mod helpers;
+mod hero;
 mod icons;
 mod lists;
 mod pages;
@@ -81,6 +82,9 @@ pub struct App {
     open_failed: Arc<AtomicBool>,
     logo: Option<egui::TextureHandle>,
     logo_dark: bool,
+    slides: Vec<egui::TextureHandle>,
+    /// Verschiebung durch die Pfeile im Startbild
+    slide_shift: i64,
     team: Vec<crate::core::team::Member>,
     faces: std::collections::HashMap<String, egui::TextureHandle>,
     team_version: u64,
@@ -152,7 +156,7 @@ impl App {
             speakers: Arc::default(), speakers_read: None,
             days: Vec::new(), day: 0, day_label: String::new(),
             log: Vec::new(), schedule_error: None, tracks: Vec::new(), title: String::new(),
-            open_failed: Arc::default(), logo: None, logo_dark: true, team: Vec::new(), faces: Default::default(), team_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
+            open_failed: Arc::default(), logo: None, logo_dark: true, slides: Vec::new(), slide_shift: 0, team: Vec::new(), faces: Default::default(), team_version: 0, cover: None, cover_song: String::new(), thumbs: Default::default(), covers_version: 0, search: String::new(),
             levels: [0.0; BARS], frame_at: Instant::now(),
             shown_tab: tab, tab_since: Instant::now(), shown_title: String::new(), title_since: Instant::now(),
             cover_since: Instant::now(), theme_since: Instant::now() - Duration::from_secs(5), started: Instant::now(),
@@ -383,7 +387,8 @@ impl eframe::App for App {
                 || self.theme_since.elapsed().as_secs_f32() < 0.4
                 || self.engine.player.state() == State::Connecting);
         let toast = self.engine.model().toast.is_some();
-        ctx.request_repaint_after(Duration::from_millis(if fast || moving || toast { 33 } else { 500 }));
+        let hero = self.tab == Tab::Radio && self.lively() && ctx.input(|i| i.focused);
+        ctx.request_repaint_after(Duration::from_millis(if fast || moving || toast { 33 } else if hero { 50 } else { 500 }));
     }
 
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {

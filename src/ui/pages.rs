@@ -39,11 +39,11 @@ impl App {
     /// Alle aus dem Team, dazu wer sonst im Sendeplan steht.
     fn team_page(&mut self, ui: &mut Ui) {
         let p = self.pal();
-        let mut people: Vec<(String, String)> = self.team.iter().map(|m| (m.name.clone(), m.role.clone())).collect();
+        let mut people: Vec<(String, String, String)> = self.team.iter().map(|m| (m.name.clone(), m.role.clone(), m.bio.clone())).collect();
         let hosts = self.days.iter().flat_map(|d| &d.shows).flat_map(|s| team::names(&s.host));
         for name in hosts {
-            if !people.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
-                people.push((name, "Moderation".into()));
+            if !people.iter().any(|(n, ..)| n.eq_ignore_ascii_case(&name)) {
+                people.push((name, "Moderation".into(), String::new()));
             }
         }
         let mut changed = false;
@@ -53,7 +53,7 @@ impl App {
                 label(ui, "Zurzeit ist noch niemand eingetragen.", regular(14.0), p.muted);
             }
         });
-        for (name, role) in people {
+        for (name, role, bio) in people {
             card(ui, p, "", |ui| {
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(56.0), Sense::hover());
@@ -69,7 +69,10 @@ impl App {
                     ui.vertical(|ui| {
                         label(ui, name.clone(), medium(16.0), p.text);
                         if !role.is_empty() {
-                            label(ui, role.clone(), regular(12.0), p.muted);
+                            label(ui, role.clone(), regular(12.0), self.accent);
+                        }
+                        if !bio.is_empty() {
+                            label(ui, bio.clone(), regular(13.0), p.muted);
                         }
                         let muted = &mut self.data.notify.muted;
                         let mut on = !muted.iter().any(|m| m.eq_ignore_ascii_case(&name));
@@ -207,6 +210,7 @@ impl App {
 
     fn radio(&mut self, ui: &mut Ui) {
         self.problems(ui);
+        self.hero(ui);
         if ui.available_width() > 700.0 {
             let side = 270.0;
             let main = ui.available_width() - side - 30.0;
