@@ -46,6 +46,11 @@ impl Update {
     pub fn url(&self) -> &str {
         &self.url
     }
+
+    /// APK mit wechselndem Testschlüssel: lässt sich nicht über die alte App installieren.
+    pub fn test_key(&self) -> bool {
+        self.name.ends_with("Testschluessel.apk")
+    }
 }
 
 fn numbers(v: &str) -> Option<Vec<u32>> {
@@ -55,7 +60,8 @@ fn numbers(v: &str) -> Option<Vec<u32>> {
 /// Ende des Dateinamens, der zu diesem Gerät passt; `None`: hier von Hand aktualisieren.
 pub fn wanted() -> Option<&'static str> {
     if cfg!(target_os = "android") {
-        Some("JoystreamFM.apk")
+        // Auch „JoystreamFM-Testschluessel.apk“
+        Some(".apk")
     } else if cfg!(windows) {
         Some("JoystreamFM-Setup.exe")
     } else if std::env::var_os("APPIMAGE").is_some() {
@@ -156,6 +162,14 @@ mod tests {
         assert!(parse(json, "2.1.0", "JoystreamFM.apk").is_none());
         assert!(parse(json, "2.0.0", "_amd64.deb").is_none());
         assert!(parse(b"{}", "2.0.0", "JoystreamFM.apk").is_none());
+    }
+
+    #[test]
+    fn finds_the_test_signed_apk() {
+        let json = br#"{"tag_name":"v1.0.9","assets":[
+            {"name":"JoystreamFM-Testschluessel.apk","browser_download_url":"https://github.com/x/a.apk"},
+            {"name":"SHA256SUMS","browser_download_url":"https://github.com/x/SHA256SUMS"}]}"#;
+        assert!(parse(json, "1.0.8", ".apk").unwrap().test_key());
     }
 
     #[test]

@@ -12,6 +12,9 @@ impl App {
         let p = self.pal();
         card(ui, p, "Neue Version", |ui| {
             label(ui, format!("Joystream FM {} ist verfügbar.", update.version), regular(14.0), self.accent);
+            if update.test_key() {
+                label(ui, "Nach dem Laden zuerst diese App deinstallieren, dann die neue Datei installieren.", regular(12.0), p.muted);
+            }
             if ui.button("Jetzt aktualisieren").clicked() {
                 self.engine.install_update();
             }

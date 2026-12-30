@@ -257,7 +257,7 @@ impl Engine {
                             Engine::save_soon(&mut m);
                         }
                         m.update = Some(u.clone());
-                        if m.data.auto_update && m.data.update_tried != u.version {
+                        if m.data.auto_update && m.data.update_tried != u.version && !u.test_key() {
                             drop(m);
                             me.auto_update(u);
                         }
@@ -441,7 +441,7 @@ impl Engine {
         let mut planned = Instant::now() - Duration::from_secs(60);
         loop {
             if Instant::now() >= next_update {
-                next_update = Instant::now() + Duration::from_secs(6 * 3600);
+                next_update = Instant::now() + Duration::from_secs(30 * 60);
                 self.check_update(false);
             }
             std::thread::sleep(Duration::from_millis(250));
