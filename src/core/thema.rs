@@ -34,10 +34,10 @@ pub const THEMEN: [Thema; 11] = [
     t("ostern", "Frohe Ostern", "Gute Musik zum Eiersuchen.", Effekt::Blueten),
     t("halloween", "Happy Halloween", "Schaurig gute Musik die ganze Nacht.", Effekt::Fledermaeuse),
     t("weihnachten", "Frohe Weihnachten", "Die Musik für gemütliche Abende.", Effekt::Schnee),
-    t("winter", "Warm durch den Winter", "Dein Sound. Deine Leute.", Effekt::Schnee),
-    t("fruehling", "Hallo Frühling", "Dein Sound. Deine Leute.", Effekt::Blueten),
-    t("sommer", "Sommer mit Joystream", "Dein Sound. Deine Leute.", Effekt::Funken),
-    t("herbst", "Goldener Herbst", "Dein Sound. Deine Leute.", Effekt::Blaetter),
+    t("winter", "Warm durch den Winter", "Schalt ein, bring Joy in deinen Tag!", Effekt::Schnee),
+    t("fruehling", "Hallo Frühling", "Schalt ein, bring Joy in deinen Tag!", Effekt::Blueten),
+    t("sommer", "Sommer mit Joystream", "Schalt ein, bring Joy in deinen Tag!", Effekt::Funken),
+    t("herbst", "Goldener Herbst", "Schalt ein, bring Joy in deinen Tag!", Effekt::Blaetter),
 ];
 
 fn ostersonntag(jahr: i32) -> Option<NaiveDate> {

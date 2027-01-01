@@ -317,7 +317,7 @@ impl App {
     fn info(&mut self, ui: &mut Ui) {
         let p = self.pal();
         card(ui, p, "Über Joystream FM", |ui| {
-            label(ui, "Joystream FM – Dein Sound. Deine Leute.", display(22.0), p.text);
+            label(ui, "Joystream FM – Schalt ein, bring Joy in deinen Tag!", display(22.0), p.text);
             label(ui, "Online-Radio mit Live-DJs, Gruß- und Wunschbox und eigener Community.", regular(14.0), p.muted);
             ui.add_space(6.0);
             self.link_row(ui, &LINKS);

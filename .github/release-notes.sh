@@ -14,6 +14,7 @@ Livestream, Sendeplan mit Erinnerungen, Equalizer und Lautsprecher-Auswahl in ei
 | Gerät | Datei |
 |---|---|
 | 📱 Android ab 8.0 | [**$APK**]($D/$APK) |
+| 📺 Fire TV (ab Fire OS 5, nicht Vega OS) | [**JoystreamFM_FireTV.apk**]($D/JoystreamFM_FireTV.apk) |
 | 🪟 Windows 10 / 11 | [**JoystreamFM-Setup.exe**]($D/JoystreamFM-Setup.exe) |
 | 🐧 Debian, Ubuntu, Kali | [**$DEB**]($D/$DEB) |
 | 🐧 Andere Linux-Systeme | [**JoystreamFM-x86_64.AppImage**]($D/JoystreamFM-x86_64.AppImage) |
