@@ -4,14 +4,19 @@
 
 Native Radio-App in Rust für [joystream-fm.de](https://www.joystream-fm.de). Keine Web-App.
 
-**[⬇️ Neueste Version herunterladen](https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest)**
+## Downloads – immer die neueste Version
 
-| Gerät | Datei |
+Die Installationsdateien liegen im Repository unter **Releases**. Diese Links laden immer die aktuelle Fassung:
+
+| Gerät | Direkt herunterladen |
 |---|---|
-| Android ab 8.0 | `JoystreamFM.apk` (ohne festen Schlüssel: `JoystreamFM-Testschluessel.apk`) |
-| Windows 10 / 11 | `JoystreamFM-Setup.exe` |
-| Debian, Ubuntu, Kali | `joystreamfm_amd64.deb` |
-| Andere Linux-Systeme | `JoystreamFM-x86_64.AppImage` |
+| Android-Handy und -Tablet | [JoystreamFM.apk](https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest/download/JoystreamFM.apk) |
+| Fire TV (Fire OS, mit Fernbedienung) | [JoystreamFM_FireTV.apk](https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest/download/JoystreamFM_FireTV.apk) |
+| Windows 10 / 11 | [JoystreamFM-Setup.exe](https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest/download/JoystreamFM-Setup.exe) |
+| Debian, Ubuntu, Kali | [joystreamfm_amd64.deb](https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest/download/joystreamfm_amd64.deb) |
+| Andere Linux-Systeme | [JoystreamFM-x86_64.AppImage](https://github.com/LukasTechhelpSupport2907/Joystream-FM-App/releases/latest/download/JoystreamFM-x86_64.AppImage) |
+
+**Fire TV:** Steuerkreuz bewegt die Auswahl, die Mitte-Taste wählt, bei Reglern ändern Links/Rechts (beim Equalizer Hoch/Runter) den Wert. Nicht für neuere Fire TVs mit Vega OS – die führen keine APKs aus.
 
 ![Radio](docs/screenshots/radio.png)
 

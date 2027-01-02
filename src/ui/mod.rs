@@ -34,7 +34,6 @@ const LINKS: [(&str, &str); 6] = [
     ("Kontakt", "/kontakt/"),
     ("Webseite", HOMEPAGE),
 ];
-const SLOGAN: &str = "Schalt ein, bring Joy in deinen Tag!";
 
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {

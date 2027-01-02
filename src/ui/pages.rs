@@ -160,7 +160,7 @@ impl App {
                             ui.painter().rect_filled(r, 6.0, p.raised.gamma_multiply(pulse));
                         }
                     } else {
-                        label(ui, SLOGAN, display(30.0), p.text);
+                        label(ui, self.thema.spruch, display(30.0), p.text);
                     }
                     ui.set_opacity(before);
                     ui.add_space(10.0);
@@ -317,7 +317,7 @@ impl App {
     fn info(&mut self, ui: &mut Ui) {
         let p = self.pal();
         card(ui, p, "Über Joystream FM", |ui| {
-            label(ui, "Joystream FM – Schalt ein, bring Joy in deinen Tag!", display(22.0), p.text);
+            label(ui, format!("Joystream FM – {}", self.thema.spruch), display(22.0), p.text);
             label(ui, "Online-Radio mit Live-DJs, Gruß- und Wunschbox und eigener Community.", regular(14.0), p.muted);
             ui.add_space(6.0);
             self.link_row(ui, &LINKS);

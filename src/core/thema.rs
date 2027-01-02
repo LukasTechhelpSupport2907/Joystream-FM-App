@@ -20,24 +20,26 @@ pub struct Thema {
     pub titel: &'static str,
     pub text: &'static str,
     pub effekt: Effekt,
+    /// Spruch des Senders, passend zum Anlass
+    pub spruch: &'static str,
 }
 
-const fn t(key: &'static str, titel: &'static str, text: &'static str, effekt: Effekt) -> Thema {
-    Thema { key, titel, text, effekt }
+const fn t(key: &'static str, titel: &'static str, text: &'static str, effekt: Effekt, spruch: &'static str) -> Thema {
+    Thema { key, titel, text, effekt, spruch }
 }
 
 pub const THEMEN: [Thema; 11] = [
-    t("geburtstag", "Wir haben Geburtstag!", "Den ganzen Juli feiern wir mit euch.", Effekt::Ballons),
-    t("silvester", "Guten Rutsch!", "Die Musik zum Jahreswechsel läuft bei uns.", Effekt::Feuerwerk),
-    t("valentinstag", "Schönen Valentinstag", "Grüß deine Lieblingsmenschen.", Effekt::Herzen),
-    t("karneval", "Alaaf und Helau!", "Die fünfte Jahreszeit auf Joystream FM.", Effekt::Konfetti),
-    t("ostern", "Frohe Ostern", "Gute Musik zum Eiersuchen.", Effekt::Blueten),
-    t("halloween", "Happy Halloween", "Schaurig gute Musik die ganze Nacht.", Effekt::Fledermaeuse),
-    t("weihnachten", "Frohe Weihnachten", "Die Musik für gemütliche Abende.", Effekt::Schnee),
-    t("winter", "Warm durch den Winter", "Schalt ein, bring Joy in deinen Tag!", Effekt::Schnee),
-    t("fruehling", "Hallo Frühling", "Schalt ein, bring Joy in deinen Tag!", Effekt::Blueten),
-    t("sommer", "Sommer mit Joystream", "Schalt ein, bring Joy in deinen Tag!", Effekt::Funken),
-    t("herbst", "Goldener Herbst", "Schalt ein, bring Joy in deinen Tag!", Effekt::Blaetter),
+    t("geburtstag", "Wir haben Geburtstag!", "Den ganzen Juli feiern wir mit euch.", Effekt::Ballons, "Schalt ein, feier mit uns Geburtstag!"),
+    t("silvester", "Guten Rutsch!", "Die Musik zum Jahreswechsel läuft bei uns.", Effekt::Feuerwerk, "Schalt ein, bring Joy ins neue Jahr!"),
+    t("valentinstag", "Schönen Valentinstag", "Grüß deine Lieblingsmenschen.", Effekt::Herzen, "Schalt ein, bring Joy in dein Herz!"),
+    t("karneval", "Alaaf und Helau!", "Die fünfte Jahreszeit auf Joystream FM.", Effekt::Konfetti, "Schalt ein, bring Joy in deine fünfte Jahreszeit!"),
+    t("ostern", "Frohe Ostern", "Gute Musik zum Eiersuchen.", Effekt::Blueten, "Schalt ein, bring Joy in dein Osternest!"),
+    t("halloween", "Happy Halloween", "Schaurig gute Musik die ganze Nacht.", Effekt::Fledermaeuse, "Schalt ein, bring Joy in deine Gruselnacht!"),
+    t("weihnachten", "Frohe Weihnachten", "Die Musik für gemütliche Abende.", Effekt::Schnee, "Schalt ein, bring Joy in deine Weihnacht!"),
+    t("winter", "Warm durch den Winter", "Gute Musik gegen die Kälte.", Effekt::Schnee, "Schalt ein, bring Joy in deinen Wintertag!"),
+    t("fruehling", "Hallo Frühling", "Frische Musik für helle Tage.", Effekt::Blueten, "Schalt ein, bring Joy in deinen Frühling!"),
+    t("sommer", "Sommer mit Joystream", "Der Soundtrack für draußen.", Effekt::Funken, "Schalt ein, bring Joy in deinen Sommer!"),
+    t("herbst", "Goldener Herbst", "Die Musik für bunte Tage.", Effekt::Blaetter, "Schalt ein, bring Joy in deinen Herbst!"),
 ];
 
 fn ostersonntag(jahr: i32) -> Option<NaiveDate> {
@@ -81,6 +83,14 @@ pub fn named(name: &str) -> Option<Thema> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_theme_has_its_own_slogan() {
+        let mut all: Vec<&str> = THEMEN.iter().map(|t| t.spruch).collect();
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), THEMEN.len());
+    }
 
     #[test]
     fn occasions_beat_seasons() {
